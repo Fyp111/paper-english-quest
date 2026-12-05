@@ -3,6 +3,13 @@
   const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   if (!isTouch) return;
 
+  // 性能：iPad/手机 retina 屏 dpr 通常 2~3，全分辨率渲染纸艺场景太重 → 限到 1.5
+  document.body.classList.add('touch');
+  try {
+    const capped = Math.min(devicePixelRatio || 1, 1.5);
+    Object.defineProperty(window, 'devicePixelRatio', { value: capped, configurable: true });
+  } catch { /* 某些环境只读，放弃降采样 */ }
+
   // 触屏设备禁掉页面滚动/双击缩放
   document.documentElement.style.overflow = 'hidden';
   document.body.style.overflow = 'hidden';

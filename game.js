@@ -1,5 +1,6 @@
 // game.js — 纸境英语：题库、TTS 朗读、答题 HUD、庆祝联动
 // scene.js 建好世界后调用 initGame(H, quests)；quests = [{ id, name, zh, x, z, handle }, ...]
+import { Vector3 } from 'three';
 
 const LEVELS = [
   {
@@ -118,7 +119,10 @@ export function initGame(H, questHandles) {
       setTimeout(() => {
         if (state.levelIdx[quest.level] >= LEVELS[quest.level].quests.length && !state.doneLevel[quest.level]) {
           state.doneLevel[quest.level] = true;
-          hud.levelName.textContent = `${LEVELS[quest.level].zh} ✓ 通关！`;
+          const next = [0, 1, 2].find((i) => !state.doneLevel[i]);
+          hud.levelName.textContent = next !== undefined
+            ? `${LEVELS[quest.level].zh} ✓ 通关！下一个：${['①', '②', '③'][next]} ${LEVELS[next].zh}`
+            : `${LEVELS[quest.level].zh} ✓ 通关！`;
         }
         if (state.stars >= TOTAL) finish();
         else closeQuiz();
@@ -168,6 +172,7 @@ export function initGame(H, questHandles) {
     state.quest = near;
     if (near && !state.doneLevel[near.level]) {
       hud.promptLevel.textContent = `${LEVELS[near.level].zh} (${state.levelIdx[near.level] + 1}/${LEVELS[near.level].quests.length})`;
+      hud.prompt.innerHTML = `${document.body.classList.contains('touch') ? '👆 点这里' : '按 <b>E</b>'} · 进入 ${LEVELS[near.level].zh} (${state.levelIdx[near.level] + 1}/${LEVELS[near.level].quests.length})`;
       hud.prompt.classList.add('show');
     } else hud.prompt.classList.remove('show');
   });
@@ -175,5 +180,43 @@ export function initGame(H, questHandles) {
   hud.stars.textContent = fmtStars();
   // 语音列表就绪（Chrome 需要触发一次）
   speechSynthesis?.getVoices();
+
+  // ---- 开场说明卡：翻开书才进入 ----
+  const isTouch = document.body.classList.contains('touch');
+  document.getElementById('hint').textContent = isTouch
+    ? '左下摇杆走动 · 走到发光圆毯前点提示开始答题 · 单指拖动转视角'
+    : '方向键 / WASD 走动 · 走到发光的题卡前按 E 开始答题 · 拖动转视角';
+  const intro = document.getElementById('intro');
+  document.getElementById('intro-start').onclick = () => intro.classList.add('hide');
+
+  // ---- 关卡悬浮名牌：把世界坐标投影到屏幕，跟随圆毯 ----
+  const tagsBox = document.getElementById('tags');
+  const tagEls = questHandles.map((q, i) => {
+    const el = document.createElement('div');
+    el.className = 'quest-tag paper-card';
+    el.onclick = () => state.quest === q && openQuiz(q);
+    el.innerHTML = `${['①', '②', '③'][i]} ${LEVELS[q.level].zh}<span class="d"></span>`;
+    tagsBox.appendChild(el);
+    return el;
+  });
+  const tagPos = new Vector3(), tagAnchor = questHandles.map(() => new Vector3());
+  const updateTags = () => {
+    const hidden = hud.quiz.classList.contains('show') || hud.done.classList.contains('show') || !intro.classList.contains('hide');
+    questHandles.forEach((q, i) => {
+      const el = tagEls[i];
+      if (hidden) { el.classList.remove('show'); return; }
+      tagPos.set(q.x, 3.4, q.z).project(H.camera);
+      const behind = tagPos.z > 1;
+      const dist = Math.hypot(H.hero?.group?.position.x - q.x, H.hero?.group?.position.z - q.z);
+      if (behind || dist > 26) { el.classList.remove('show'); return; }
+      el.style.left = ((tagPos.x * 0.5 + 0.5) * 100) + '%';
+      el.style.top = ((-tagPos.y * 0.5 + 0.5) * 100 - 2) + '%';
+      el.classList.add('show');
+      el.classList.toggle('done', !!state.doneLevel[q.level]);
+      el.querySelector('.d').textContent = state.doneLevel[q.level] ? '✓ 通关' : `${Math.round(dist)}步`;
+    });
+  };
+  H.onStep(updateTags);
+
   return state;
 }
