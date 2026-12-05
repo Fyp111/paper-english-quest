@@ -24,11 +24,6 @@
   #stars { font-size: 18px; }
   #level-name { opacity: .75; font-size: 13px; }
 
-  #prompt { position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%); padding: 10px 22px; font-size: 17px;
-    opacity: 0; transition: opacity .25s; pointer-events: auto; cursor: pointer; }
-  #prompt.show { opacity: 1; }
-  #prompt b { color: #b0502a; }
-
   /* ---- 关卡悬浮名牌（屏幕投影）---- */
   .quest-tag { position: absolute; transform: translate(-50%, -100%); padding: 4px 12px; font-size: 13px; white-space: nowrap;
     opacity: 0; transition: opacity .2s; letter-spacing: .04em; }
@@ -46,6 +41,15 @@
   #intro-card ol { text-align: left; margin: 0 0 20px; padding-left: 22px; font-size: 15px; line-height: 2.05; }
   #intro-card ol b { color: #b0502a; }
   #intro-start { font-size: 18px; padding: 12px 40px; font-family: inherit; }
+
+  /* ---- 关卡通关庆祝卡 ---- */
+  #clear { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(30,18,8,.45); pointer-events: auto; z-index: 11; }
+  #clear.show { display: flex; }
+  #clear-card { width: min(420px, 90vw); padding: 32px 36px; text-align: center; }
+  #clear-title { font-size: 26px; margin-bottom: 10px; }
+  #clear-msg { font-size: 15px; line-height: 1.8; opacity: .85; margin-bottom: 20px; }
+  #clear-btn { font-size: 17px; padding: 11px 34px; }
 
   #quiz { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
     background: rgba(30,18,8,.35); pointer-events: auto; }
@@ -92,11 +96,14 @@
     <span id="stars">☆ 0 / 12</span>
     <span id="level-name">English Village</span>
   </div>
-  <div id="prompt" class="paper-card"><b>E</b> · 进入 <span id="prompt-level"></span></div>
   <div id="feedback" class="paper-card"></div>
   <div id="quiz">
     <div id="quiz-card" class="paper-card">
-      <div id="quiz-title">LEVEL 1 · COLORS</div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div id="quiz-title">LEVEL 1 · COLORS</div>
+        <button id="quiz-close" title="离开答题" style="border:none; background:none; font-size:20px; opacity:.45; cursor:pointer; font-family:inherit;">✕</button>
+      </div>
+      <div id="quiz-progress" style="text-align:center; font-size:13px; opacity:.55; margin-bottom:6px;">第 1 / 4 题</div>
       <canvas id="quiz-icon" width="140" height="110"></canvas>
       <div id="quiz-word"></div>
       <div id="quiz-zh"></div>
@@ -112,10 +119,17 @@
       <div class="en">PAPER ENGLISH QUEST</div>
       <ol>
         <li>推开立体书，走进英语村庄</li>
-        <li>走到三块<b>发光圆毯</b>前 —— ① 颜色村 · ② 动物场 · ③ 数字阶</li>
-        <li>答对题目收星星，集齐 <b>12</b> 颗星星全村庆祝！</li>
+        <li>走上发光圆毯<b>自动开始答题</b> —— ① 颜色村 · ② 动物场 · ③ 数字阶</li>
+        <li>每关连答 4 题，答对收星星；集齐 <b>12</b> 颗星星全村庆祝！</li>
       </ol>
       <button class="opt" id="intro-start">翻开这本书 ▸</button>
+    </div>
+  </div>
+  <div id="clear">
+    <div id="clear-card" class="paper-card">
+      <div id="clear-title">🎉 通关！</div>
+      <div id="clear-msg"></div>
+      <button class="opt" id="clear-btn">继续探索 ▸</button>
     </div>
   </div>
   <div id="done">
