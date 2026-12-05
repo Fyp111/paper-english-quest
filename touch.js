@@ -1,29 +1,6 @@
-// touch.js — iPad/手机触屏操控：左下虚拟摇杆（合成键盘事件驱动 harness 的 keys 集合），右下 E 键
-(() => {
-  const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-  if (!isTouch) return;
-
-  // 性能：iPad/手机 retina 屏 dpr 通常 2~3，全分辨率渲染纸艺场景太重 → 限到 1.5
-  document.body.classList.add('touch');
-  try {
-    const capped = Math.min(devicePixelRatio || 1, 1.5);
-    Object.defineProperty(window, 'devicePixelRatio', { value: capped, configurable: true });
-  } catch { /* 某些环境只读，放弃降采样 */ }
-
-  // 触屏设备禁掉页面滚动/双击缩放
-  document.documentElement.style.overflow = 'hidden';
-  document.body.style.overflow = 'hidden';
-  document.body.style.touchAction = 'none';
-
-  const ui = document.createElement('div');
-  ui.id = 'touch-ui';
-  ui.innerHTML = `
+(()=>{if(!(matchMedia("(pointer: coarse)").matches||"ontouchstart"in window))return;document.body.classList.add("touch");try{const e=Math.min(devicePixelRatio||1,1.5);Object.defineProperty(window,"devicePixelRatio",{value:e,configurable:!0})}catch{}document.documentElement.style.overflow="hidden",document.body.style.overflow="hidden",document.body.style.touchAction="none";const u=document.createElement("div");u.id="touch-ui",u.innerHTML=`
     <div id="tj-base"><div id="tj-knob"></div></div>
-    <div id="tj-e">E</div>`;
-  document.body.appendChild(ui);
-
-  const style = document.createElement('style');
-  style.textContent = `
+    <div id="tj-e">E</div>`,document.body.appendChild(u);const h=document.createElement("style");h.textContent=`
     #touch-ui { position: fixed; inset: 0; pointer-events: none; z-index: 900; }
     #tj-base {
       position: absolute; left: 26px; bottom: 34px; width: 118px; height: 118px;
@@ -44,62 +21,4 @@
       font: 700 26px/70px -apple-system, sans-serif; text-align: center;
       pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none;
     }
-    #tj-e:active { transform: scale(0.92); background: rgba(246, 198, 74, 0.95); }`;
-  document.head.appendChild(style);
-
-  // ---- 合成键盘事件 ----
-  const keyEvent = (type, opts) => new KeyboardEvent(type, { bubbles: true, cancelable: true, ...opts });
-  const press = (code) => dispatchEvent(keyEvent('keydown', { code, key: code === 'KeyE' ? 'e' : code.slice(3).toLowerCase() }));
-  const release = (code) => dispatchEvent(keyEvent('keyup', { code }));
-
-  // ---- E 键 ----
-  const eBtn = document.getElementById('tj-e');
-  eBtn.addEventListener('touchstart', (e) => { e.preventDefault(); press('KeyE'); }, { passive: false });
-  eBtn.addEventListener('touchend', (e) => { e.preventDefault(); release('KeyE'); }, { passive: false });
-
-  // ---- 摇杆 ----
-  const base = document.getElementById('tj-base'), knob = document.getElementById('tj-knob');
-  const R = 59, DEAD = 0.28;              // 摇杆半径 / 死区比例
-  let touchId = null;
-  const held = new Set();                  // 当前按住的键
-  const dirKeys = (dx, dy) => {            // 8 方向映射
-    const out = new Set();
-    if (Math.hypot(dx, dy) / R < DEAD) return out;
-    if (dy < -R * DEAD * 0.6) out.add('KeyW');
-    if (dy > R * DEAD * 0.6) out.add('KeyS');
-    if (dx < -R * DEAD * 0.6) out.add('KeyA');
-    if (dx > R * DEAD * 0.6) out.add('KeyD');
-    return out;
-  };
-  const applyKeys = (want) => {
-    for (const k of held) if (!want.has(k)) { release(k); held.delete(k); }
-    for (const k of want) if (!held.has(k)) { press(k); held.add(k); }
-  };
-  base.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    if (touchId !== null) return;
-    touchId = e.changedTouches[0].identifier;
-  }, { passive: false });
-  base.addEventListener('touchmove', (e) => {
-    e.preventDefault();
-    for (const t of e.changedTouches) {
-      if (t.identifier !== touchId) continue;
-      const r = base.getBoundingClientRect();
-      let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
-      const len = Math.hypot(dx, dy);
-      if (len > R) { dx *= R / len; dy *= R / len; }
-      knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      applyKeys(dirKeys(dx, dy));
-    }
-  }, { passive: false });
-  const endTouch = (e) => {
-    for (const t of e.changedTouches) {
-      if (t.identifier !== touchId) continue;
-      touchId = null;
-      knob.style.transform = '';
-      applyKeys(new Set());
-    }
-  };
-  base.addEventListener('touchend', endTouch);
-  base.addEventListener('touchcancel', endTouch);
-})();
+    #tj-e:active { transform: scale(0.92); background: rgba(246, 198, 74, 0.95); }`,document.head.appendChild(h);const p=(e,t)=>new KeyboardEvent(e,{bubbles:!0,cancelable:!0,...t}),f=e=>dispatchEvent(p("keydown",{code:e,key:e==="KeyE"?"e":e.slice(3).toLowerCase()})),b=e=>dispatchEvent(p("keyup",{code:e})),v=document.getElementById("tj-e");v.addEventListener("touchstart",e=>{e.preventDefault(),f("KeyE")},{passive:!1}),v.addEventListener("touchend",e=>{e.preventDefault(),b("KeyE")},{passive:!1});const i=document.getElementById("tj-base"),y=document.getElementById("tj-knob"),o=59,s=.28;let d=null;const a=new Set,x=(e,t)=>{const n=new Set;return Math.hypot(e,t)/o<s||(t<-o*s*.6&&n.add("KeyW"),t>o*s*.6&&n.add("KeyS"),e<-o*s*.6&&n.add("KeyA"),e>o*s*.6&&n.add("KeyD")),n},m=e=>{for(const t of a)e.has(t)||(b(t),a.delete(t));for(const t of e)a.has(t)||(f(t),a.add(t))};i.addEventListener("touchstart",e=>{e.preventDefault(),d===null&&(d=e.changedTouches[0].identifier)},{passive:!1}),i.addEventListener("touchmove",e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier!==d)continue;const n=i.getBoundingClientRect();let c=t.clientX-(n.left+n.width/2),r=t.clientY-(n.top+n.height/2);const l=Math.hypot(c,r);l>o&&(c*=o/l,r*=o/l),y.style.transform=`translate(${c}px, ${r}px)`,m(x(c,r))}},{passive:!1});const g=e=>{for(const t of e.changedTouches)t.identifier===d&&(d=null,y.style.transform="",m(new Set))};i.addEventListener("touchend",g),i.addEventListener("touchcancel",g)})();
