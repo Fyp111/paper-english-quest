@@ -93,7 +93,7 @@
 <div id="hud">
   <div id="tags"></div>
   <div id="topbar" class="paper-card">
-    <span id="stars">☆ 0 / 12</span>
+    <span id="stars">☆ 0 / 20</span>
     <span id="level-name">English Village</span>
   </div>
   <div id="feedback" class="paper-card"></div>
@@ -119,8 +119,8 @@
       <div class="en">PAPER ENGLISH QUEST</div>
       <ol>
         <li>推开立体书，走进英语村庄</li>
-        <li>走上发光圆毯<b>自动开始答题</b> —— ① 颜色村 · ② 动物场 · ③ 数字阶</li>
-        <li>每关连答 4 题，答对收星星；集齐 <b>12</b> 颗星星全村庆祝！</li>
+        <li>走上发光圆毯<b>自动开始答题</b> —— ① 颜色村 · ② 动物场 · ③ 数字阶 · ④ 食物铺 · ⑤ 身体课</li>
+        <li>每关连答 4 题，答对收星星；集齐 <b>20</b> 颗星星全村庆祝！</li>
       </ol>
       <button class="opt" id="intro-start">翻开这本书 ▸</button>
     </div>
@@ -135,13 +135,29 @@
   <div id="done">
     <div id="done-card" class="paper-card">
       <h2>🎓 全部通关！</h2>
-      <p>12 颗星星全收齐了。整个村庄为你重新弹起！</p>
+      <p>20 颗星星全收齐了。整个村庄为你重新弹起！</p>
       <button class="opt" id="again">再玩一次</button>
     </div>
   </div>
 </div>
 
 <script src="./touch.js"></script>
+<script>
+// WebGL 上下文丢失（iPad 显存压力下 canvas 变白/空白）→ 提示一键重载
+addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  let ov = document.getElementById('ctxlost');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'ctxlost';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;background:#c9b27e;color:#5a3a20;font-family:Georgia,\'Songti SC\',serif;';
+    ov.innerHTML = '<div style="font-size:20px;letter-spacing:.1em;">📖 书页被风吹走了</div><button id="ctxlost-btn" style="font-size:17px;padding:12px 36px;border:none;background:#b0502a;color:#fff6e4;border-radius:6px 14px 8px 16px;font-family:inherit;cursor:pointer;">重新装订（刷新）</button>';
+    document.body.appendChild(ov);
+    document.getElementById('ctxlost-btn').onclick = () => location.reload();
+  }
+  ov.style.display = 'flex';
+});
+</script>
 <script type="module" src="./scene.js"></script>
 </body>
 </html>
