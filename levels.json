@@ -1,0 +1,47 @@
+[
+  {
+    "id": "colors", "name": "Colors", "zh": "颜色村",
+    "quests": [
+      { "type": "look", "swatch": "#c0392b", "word": "red", "zh": "红色", "options": ["red", "blue", "green", "yellow"] },
+      { "type": "look", "swatch": "#e8b84b", "word": "yellow", "zh": "黄色", "options": ["yellow", "red", "white", "brown"] },
+      { "type": "listen", "word": "blue", "zh": "蓝色", "options": ["blue", "black", "green", "purple"] },
+      { "type": "listen", "word": "green", "zh": "绿色", "options": ["green", "grey", "red", "orange"] }
+    ]
+  },
+  {
+    "id": "animals", "name": "Animals", "zh": "动物场",
+    "quests": [
+      { "type": "listen", "word": "duck", "zh": "鸭子", "options": ["duck", "cat", "fox", "hen"] },
+      { "type": "zh2en", "word": "猫", "speak": "cat", "options": ["cat", "cow", "dog", "pig"] },
+      { "type": "listen", "word": "fox", "zh": "狐狸", "options": ["fox", "box", "frog", "fish"] },
+      { "type": "zh2en", "word": "母鸡", "speak": "hen", "options": ["hen", "horse", "bear", "bird"] }
+    ]
+  },
+  {
+    "id": "numbers", "name": "Numbers", "zh": "数字阶",
+    "quests": [
+      { "type": "look", "dots": 2, "word": "two", "zh": "二", "options": ["two", "three", "five", "ten"] },
+      { "type": "listen", "word": "four", "zh": "四", "options": ["four", "five", "nine", "one"] },
+      { "type": "look", "dots": 5, "word": "five", "zh": "五", "options": ["five", "four", "six", "two"] },
+      { "type": "listen", "word": "six", "zh": "六", "options": ["six", "seven", "eight", "three"] }
+    ]
+  },
+  {
+    "id": "food", "name": "Food", "zh": "食物铺",
+    "quests": [
+      { "type": "listen", "word": "banana", "zh": "香蕉", "options": ["banana", "apple", "bread", "egg"] },
+      { "type": "zh2en", "word": "苹果", "speak": "apple", "options": ["apple", "orange", "pear", "milk"] },
+      { "type": "listen", "word": "bread", "zh": "面包", "options": ["bread", "rice", "cake", "fish"] },
+      { "type": "zh2en", "word": "鸡蛋", "speak": "egg", "options": ["egg", "apple", "meat", "soup"] }
+    ]
+  },
+  {
+    "id": "body", "name": "Body", "zh": "身体课",
+    "quests": [
+      { "type": "listen", "word": "eye", "zh": "眼睛", "options": ["eye", "ear", "hand", "foot"] },
+      { "type": "zh2en", "word": "耳朵", "speak": "ear", "options": ["ear", "eye", "nose", "mouth"] },
+      { "type": "listen", "word": "hand", "zh": "手", "options": ["hand", "head", "foot", "face"] },
+      { "type": "zh2en", "word": "脚", "speak": "foot", "options": ["foot", "hand", "leg", "arm"] }
+    ]
+  }
+]

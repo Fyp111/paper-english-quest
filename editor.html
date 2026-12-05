@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>纸境英语 · 课程编辑器</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #c9b27e; font-family: Georgia, 'Songti SC', serif; color: #2a1a10; padding: 24px 16px 80px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: .1em; margin: 0 0 4px; }
+  .sub { font-size: 13px; opacity: .6; margin-bottom: 22px; }
+  .paper-card { background: #f8efdc; border-radius: 6px 14px 8px 16px / 14px 7px 16px 9px;
+    box-shadow: 0 3px 0 rgba(90,58,32,.28), 0 10px 24px rgba(40,20,8,.3), inset 0 0 0 2px rgba(120,84,44,.14); position: relative; padding: 18px 22px; margin-bottom: 16px; }
+  .lvl-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .lvl-head .idx { font-size: 20px; opacity: .5; width: 34px; }
+  .lvl-head input { font-size: 15px; }
+  input, select, textarea { font-family: inherit; color: inherit; background: #f3e6c8; border: 1.5px solid rgba(120,84,44,.3);
+    border-radius: 5px 10px 7px 11px / 10px 5px 11px 8px; padding: 7px 10px; font-size: 14px; outline: none; }
+  input:focus, select:focus { border-color: #b0502a; }
+  .fld { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; font-size: 14px; }
+  .fld label { opacity: .6; min-width: 64px; }
+  .opt-row { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+  .opt-row input { flex: 1; }
+  .quest { border-top: 1.5px dashed rgba(120,84,44,.3); margin-top: 14px; padding-top: 10px; }
+  .q-type { font-size: 13px; background: #e8b84b; border: none; border-radius: 4px 9px 6px 10px; padding: 4px 10px; cursor: pointer; }
+  .btn { pointer-events: auto; cursor: pointer; border: none; background: #b0502a; color: #fff6e4; font-size: 15px; padding: 10px 22px;
+    border-radius: 5px 12px 7px 13px / 12px 6px 13px 8px; box-shadow: 0 3px 0 rgba(90,58,32,.3); font-family: inherit; }
+  .btn:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(90,58,32,.3); }
+  .btn.ghost { background: #e8dcc0; color: #2a1a10; }
+  .btn.mini { font-size: 12px; padding: 5px 12px; background: #d8c8a0; color: #4a3020; }
+  .btn.danger { background: #a03a30; }
+  .btn:disabled { opacity: .4; cursor: wait; }
+  .toolbar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(58,40,20,.92); padding: 12px 16px; display: flex;
+    gap: 10px; justify-content: center; flex-wrap: wrap; z-index: 5; }
+  .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #b0502a; color: #fff6e4;
+    padding: 10px 26px; border-radius: 5px 12px 7px 13px; font-size: 14px; opacity: 0; transition: opacity .3s; z-index: 9; }
+  .toast.show { opacity: 1; }
+  .badge { font-size: 11px; padding: 3px 9px; border-radius: 4px 8px; background: #5f8f4a; color: #f8efdc; letter-spacing: .05em; }
+  .swatch-in { width: 46px; height: 30px; padding: 0; cursor: pointer; }
+  .swatch-in::-webkit-color-swatch-wrapper { padding: 2px; }
+  .swatch-in::-webkit-color-swatch { border: none; border-radius: 3px 7px; }
+  .err { color: #a03a30; font-size: 13px; margin: 6px 0; }
+  a { color: #b0502a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📖 纸境英语 · 课程编辑器</h1>
+  <div class="sub">关卡数据动态驱动游戏场景（圆毯/字母牌自动生成）。改动后：<b>应用到本机</b>立即在浏览器试玩；<b>导出 levels.json</b> 替换仓库文件并推送即可对所有设备上线。数据上限 8 关 × 每关题数不限（建议 4）。</div>
+  <div id="levels"></div>
+  <div style="text-align:center; margin-top: 6px;">
+    <button class="btn ghost" id="add-level">＋ 添加关卡</button>
+    <button class="btn ghost" id="reset-default">恢复官方默认</button>
+  </div>
+</div>
+
+<div class="toolbar">
+  <button class="btn" id="apply-local">🎮 应用到本机（立即试玩）</button>
+  <button class="btn ghost" id="clear-local">清除本机版</button>
+  <button class="btn ghost" id="export-json">⬇️ 导出 levels.json</button>
+  <a class="btn ghost" id="play-link" href="./" target="_blank" style="text-decoration:none;">打开游戏 ↗</a>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULTS_URL = './levels.json';
+const LS_KEY = 'peq_levels';
+let data = null;   // [{id,name,zh,quests:[...]}]
+
+const $ = (s) => document.querySelector(s);
+const toast = (msg) => { const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); };
+
+// 题型说明
+const TYPE_INFO = {
+  look:  { label: '看图选词', extra: 'swatch（色块）/ dots（点阵）二选一' },
+  listen:{ label: '听音选词', extra: '' },
+  zh2en: { label: '中文选英文', extra: 'speak = 正确英文答案（会朗读）' },
+};
+
+async function load() {
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch {}
+  let remote = null;
+  try { const r = await fetch(DEFAULTS_URL, { cache: 'no-store' }); if (r.ok) remote = await r.json(); } catch {}
+  data = local || remote || [];
+  render();
+  $('#loadNote')?.remove();
+  if (local) toast('已载入本机编辑版（云端 levels.json 为基础底稿）');
+}
+
+function saveLS() { localStorage.setItem(LS_KEY, JSON.stringify(data)); }
+
+function render() {
+  const box = $('#levels'); box.innerHTML = '';
+  const NUM = '①②③④⑤⑥⑦⑧';
+  data.forEach((lv, li) => {
+    const card = document.createElement('div');
+    card.className = 'paper-card';
+    card.innerHTML = `
+      <div class="lvl-head">
+        <span class="idx">${NUM[li]}</span>
+        <input data-f="zh" value="${esc(lv.zh)}" title="关卡中文名" style="width:110px;">
+        <input data-f="name" value="${esc(lv.name)}" title="英文名（答题卡标题）" style="width:130px;">
+        <span class="badge">${lv.quests.length} 题</span>
+        <span style="flex:1"></span>
+        <button class="btn mini ghost" data-act="up">↑</button>
+        <button class="btn mini ghost" data-act="down">↓</button>
+        <button class="btn mini danger" data-act="del">删除关卡</button>
+      </div>`;
+    lv.quests.forEach((q, qi) => {
+      const qd = document.createElement('div');
+      qd.className = 'quest';
+      qd.innerHTML = `
+        <div class="fld">
+          <button class="q-type" data-act="cycle-type">${TYPE_INFO[q.type].label} ▸</button>
+          <span style="opacity:.5; font-size:12px;">第 ${qi + 1} 题 · ${TYPE_INFO[q.type].extra}</span>
+          <span style="flex:1"></span>
+          <button class="btn mini ghost" data-act="q-del">删</button>
+        </div>
+        ${q.type === 'look' ? `
+        <div class="fld"><label>色块</label><input type="color" class="swatch-in" data-f="swatch" value="${q.swatch || '#c0392b'}">
+          <label>点阵</label><input data-f="dots" type="number" min="1" max="9" value="${q.dots || ''}" style="width:60px;"></div>` : ''}
+        ${q.type === 'zh2en' ? `
+        <div class="fld"><label>中文题面</label><input data-f="word" value="${esc(q.word)}" style="width:180px;">
+          <label>答案(读)</label><input data-f="speak" value="${esc(q.speak)}" style="width:120px;"></div>` : `
+        <div class="fld"><label>单词</label><input data-f="word" value="${esc(q.word)}" style="width:120px;">
+          <label>中文</label><input data-f="zh" value="${esc(q.zh || '')}" style="width:120px;"></div>`}
+        <div class="fld"><label>选项×4</label></div>
+        ${[0,1,2,3].map((oi) => `
+          <div class="opt-row"><label style="opacity:.5; min-width:20px;">${'ABCD'[oi]}</label>
+            <input data-opt="${oi}" value="${esc(q.options?.[oi] || '')}"></div>`).join('')}
+      `;
+      // 字段输入
+      qd.querySelectorAll('[data-f]').forEach((inp) => inp.addEventListener('input', () => {
+        const f = inp.dataset.f;
+        if (f === 'dots') q.dots = Math.max(1, Math.min(9, +inp.value || 1));
+        else q[f] = inp.value;
+        syncHead(card, lv);
+      }));
+      qd.querySelectorAll('[data-opt]').forEach((inp) => inp.addEventListener('input', () => {
+        q.options = q.options || ['', '', '', ''];
+        q.options[+inp.dataset.opt] = inp.value.trim();
+      }));
+      // 题型循环切换
+      qd.querySelector('[data-act="cycle-type"]').onclick = () => {
+        const order = ['look', 'listen', 'zh2en'];
+        const next = order[(order.indexOf(q.type) + 1) % 3];
+        if (next === 'zh2en' && !q.speak) q.speak = q.word;   // listen → zh2en 时迁移答案
+        if (next === 'listen') { delete q.swatch; delete q.dots; }
+        if (next !== 'zh2en') delete q.speak;
+        if (next === 'look' && !q.swatch && !q.dots) q.swatch = '#c0392b';
+        q.type = next; render();
+      };
+      qd.querySelector('[data-act="q-del"]').onclick = () => { lv.quests.splice(qi, 1); render(); };
+      card.appendChild(qd);
+    });
+    const addQ = document.createElement('button');
+    addQ.className = 'btn mini ghost'; addQ.textContent = '＋ 添加题目'; addQ.style.marginTop = '10px';
+    addQ.onclick = () => { lv.quests.push({ type: 'listen', word: '', zh: '', options: ['', '', '', ''] }); render(); };
+    card.appendChild(addQ);
+    // 关卡操作
+    card.querySelectorAll('.lvl-head [data-act]').forEach((b) => b.onclick = () => {
+      const act = b.dataset.act;
+      if (act === 'del' && confirm(`删除关卡「${lv.zh}」及其 ${lv.quests.length} 道题？`)) { data.splice(li, 1); render(); }
+      if (act === 'up' && li > 0) { [data[li - 1], data[li]] = [data[li], data[li - 1]]; render(); }
+      if (act === 'down' && li < data.length - 1) { [data[li + 1], data[li]] = [data[li], data[li + 1]]; render(); }
+    });
+    card.querySelectorAll('.lvl-head [data-f]').forEach((inp) => inp.addEventListener('input', () => { lv[inp.dataset.f] = inp.value; }));
+    box.appendChild(card);
+  });
+}
+const esc = (s) => String(s ?? '').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const syncHead = (card, lv) => { const b = card.querySelector('.badge'); if (b) b.textContent = `${lv.quests.length} 题`; };
+
+// 校验
+function validate() {
+  if (!data.length) return '至少需要 1 个关卡';
+  for (let i = 0; i < data.length; i++) {
+    const lv = data[i];
+    if (!lv.zh?.trim() && !lv.name?.trim()) return `第 ${i + 1} 关缺名字`;
+    if (!lv.quests?.length) return `第 ${i + 1} 关没有题目`;
+    for (let j = 0; j < lv.quests.length; j++) {
+      const q = lv.quests[j];
+      const ans = (q.speak || q.word || '').trim();
+      if (!ans) return `${i + 1} 关第 ${j + 1} 题缺答案单词`;
+      if (q.type === 'zh2en' && !q.word?.trim()) return `${i + 1} 关第 ${j + 1} 题缺中文题面`;
+      if (q.type === 'look' && !q.swatch && !q.dots) return `${i + 1} 关第 ${j + 1} 题看图题需要色块或点阵`;
+      const opts = (q.options || []).map((s) => s.trim());
+      if (opts.filter(Boolean).length < 2) return `${i + 1} 关第 ${j + 1} 题至少 2 个选项`;
+      if (!opts.includes(ans)) return `${i + 1} 关第 ${j + 1} 题选项里没有正确答案「${ans}」`;
+    }
+  }
+  return null;
+}
+
+// 深拷贝去掉空字段
+const clean = () => JSON.parse(JSON.stringify(data)).map((lv) => ({ ...lv,
+  quests: lv.quests.map((q) => { const o = { ...q }; if (!o.swatch) delete o.swatch; if (!o.dots) delete o.dots; if (!o.speak) delete o.speak; return o; }) }));
+
+$('#add-level').onclick = () => {
+  if (data.length >= 8) return toast('场景上限 8 关（圆毯点位已满）');
+  data.push({ id: 'level' + (data.length + 1), name: 'New', zh: '新关卡', quests: [{ type: 'listen', word: 'apple', zh: '苹果', options: ['apple', 'pear', 'egg', 'sun'] }] });
+  render();
+};
+$('#reset-default').onclick = async () => {
+  if (!confirm('放弃当前编辑，恢复 levels.json / 官方默认？')) return;
+  localStorage.removeItem(LS_KEY);
+  let remote = null;
+  try { const r = await fetch(DEFAULTS_URL, { cache: 'no-store' }); if (r.ok) remote = await r.json(); } catch {}
+  data = remote || []; render(); toast('已恢复');
+};
+$('#apply-local').onclick = () => {
+  const err = validate();
+  if (err) return toast('⚠️ ' + err);
+  saveLS();
+  toast('已应用到本机 ✓ 打开游戏即可试玩（刷新生效）');
+};
+$('#clear-local').onclick = () => { localStorage.removeItem(LS_KEY); toast('已清除本机版，游戏将读 levels.json'); };
+$('#export-json').onclick = () => {
+  const err = validate();
+  if (err) return toast('⚠️ ' + err);
+  const blob = new Blob([JSON.stringify(clean(), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'levels.json'; a.click();
+  toast('levels.json 已下载 → 替换仓库文件、git push 后全设备生效');
+};
+
+load();
+</script>
+</body>
+</html>

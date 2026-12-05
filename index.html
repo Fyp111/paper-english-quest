@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>纸境英语 · Paper English Quest</title>
 <link rel="icon" href="data:,">
+<!-- 预加载大模块：让浏览器在解析前就并行拉取，缩短等待 -->
+<link rel="modulepreload" href="./papercraft/lib/three.module.js">
+<link rel="modulepreload" href="./papercraft/lib/paperkit-2d.js">
+<link rel="modulepreload" href="./papercraft/lib/paperkit-3d.js">
+<link rel="modulepreload" href="./papercraft/lib/paper-life.js">
+<link rel="modulepreload" href="./papercraft/examples/countryside.js">
+<link rel="modulepreload" href="./harness.js">
+<link rel="modulepreload" href="./scene.js">
+<link rel="modulepreload" href="./game.js">
+<!-- SpinKit folding-cube（MIT 开源，tobiasahlin/spinkit）改纸色配色，本地内嵌零请求 -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #c9b27e; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
@@ -41,6 +51,35 @@
   #intro-card ol { text-align: left; margin: 0 0 20px; padding-left: 22px; font-size: 15px; line-height: 2.05; }
   #intro-card ol b { color: #b0502a; }
   #intro-start { font-size: 18px; padding: 12px 40px; font-family: inherit; }
+  #intro-start:disabled { opacity: .45; cursor: wait; }
+
+  /* ---- 装订书页：加载状态（SpinKit folding-cube, MIT）---- */
+  #bind { margin: 2px auto 18px; width: 46px; height: 46px; }
+  #bind .cube1, #bind .cube2, #bind .cube3, #bind .cube4 {
+    position: absolute; width: 21px; height: 21px; top: 0; left: 0;
+    -webkit-transform-origin: 100% 100%; transform-origin: 100% 100%;
+    -webkit-animation: foldcube 2.4s infinite linear; animation: foldcube 2.4s infinite linear;
+  }
+  #bind .cube2 { -webkit-animation-delay: .3s; animation-delay: .3s; }
+  #bind .cube3 { -webkit-animation-delay: .6s; animation-delay: .6s; }
+  #bind .cube4 { -webkit-animation-delay: .9s; animation-delay: .9s; }
+  #bind .cube1 { background: #c05a3a; }
+  #bind .cube2 { background: #e8b84b; }
+  #bind .cube3 { background: #5f8f4a; }
+  #bind .cube4 { background: #4a7fa5; }
+  @-webkit-keyframes foldcube {
+    0%, 10% { -webkit-transform: perspective(140px) rotateX(-180deg); }
+    25%, 75% { -webkit-transform: perspective(140px) rotateX(0deg); }
+    90%, 100% { -webkit-transform: perspective(140px) rotateY(180deg); }
+  }
+  @keyframes foldcube {
+    0%, 10% { transform: perspective(140px) rotateX(-180deg); }
+    25%, 75% { transform: perspective(140px) rotateX(0deg); }
+    90%, 100% { transform: perspective(140px) rotateY(180deg); }
+  }
+  #bind { position: relative; -webkit-transform: rotateZ(45deg); transform: rotateZ(45deg); }
+  #bind .cube { -webkit-transform: scale(1.1) rotateZ(45deg); transform: scale(1.1) rotateZ(45deg); }
+  #intro-status { font-size: 14px; opacity: .65; letter-spacing: .1em; min-height: 22px; margin-bottom: 14px; }
 
   /* ---- 关卡通关庆祝卡 ---- */
   #clear { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
@@ -87,13 +126,12 @@
 <script type="importmap">{ "imports": { "three": "./papercraft/lib/three.module.js", "papercraft/": "./papercraft/" } }</script>
 </head>
 <body>
-<div id="loader" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#c9b27e;z-index:50;font-family:Georgia,'Songti SC',serif;color:#5a3a20;font-size:16px;letter-spacing:.15em;">📖 正在装订书页 …</div>
 <div class="hint" id="hint"></div>
 
 <div id="hud">
   <div id="tags"></div>
   <div id="topbar" class="paper-card">
-    <span id="stars">☆ 0 / 20</span>
+    <span id="stars">☆ …</span>
     <span id="level-name">English Village</span>
   </div>
   <div id="feedback" class="paper-card"></div>
@@ -117,12 +155,14 @@
     <div id="intro-card" class="paper-card">
       <h1>纸境英语</h1>
       <div class="en">PAPER ENGLISH QUEST</div>
-      <ol>
+      <div id="bind"><div class="cube1"></div><div class="cube2"></div><div class="cube3"></div><div class="cube4"></div></div>
+      <div id="intro-status">正在铺开纸页 …</div>
+      <ol id="intro-list">
         <li>推开立体书，走进英语村庄</li>
-        <li>走上发光圆毯<b>自动开始答题</b> —— ① 颜色村 · ② 动物场 · ③ 数字阶 · ④ 食物铺 · ⑤ 身体课</li>
-        <li>每关连答 4 题，答对收星星；集齐 <b>20</b> 颗星星全村庆祝！</li>
+        <li>走上发光圆毯<b>自动开始答题</b></li>
+        <li>答对收星星，集齐所有星星全村庆祝！</li>
       </ol>
-      <button class="opt" id="intro-start">翻开这本书 ▸</button>
+      <button class="opt" id="intro-start" disabled>装订中 …</button>
     </div>
   </div>
   <div id="clear">
@@ -135,7 +175,7 @@
   <div id="done">
     <div id="done-card" class="paper-card">
       <h2>🎓 全部通关！</h2>
-      <p>20 颗星星全收齐了。整个村庄为你重新弹起！</p>
+      <p id="done-msg">星星全收齐了。整个村庄为你重新弹起！</p>
       <button class="opt" id="again">再玩一次</button>
     </div>
   </div>
@@ -143,6 +183,57 @@
 
 <script src="./touch.js"></script>
 <script>
+// ---- 关卡数据动态加载：本机编辑(localStorage) > levels.json > 内置兜底 ----
+// levels.json 可由 editor.html 编辑导出后更新（动态运营入口）
+const PEQ_DEFAULT_LEVELS = [{"id":"colors","name":"Colors","zh":"颜色村","quests":[{"type":"look","swatch":"#c0392b","word":"red","zh":"红色","options":["red","blue","green","yellow"]},{"type":"look","swatch":"#e8b84b","word":"yellow","zh":"黄色","options":["yellow","red","white","brown"]},{"type":"listen","word":"blue","zh":"蓝色","options":["blue","black","green","purple"]},{"type":"listen","word":"green","zh":"绿色","options":["green","grey","red","orange"]}]},{"id":"animals","name":"Animals","zh":"动物场","quests":[{"type":"listen","word":"duck","zh":"鸭子","options":["duck","cat","fox","hen"]},{"type":"zh2en","word":"猫","speak":"cat","options":["cat","cow","dog","pig"]},{"type":"listen","word":"fox","zh":"狐狸","options":["fox","box","frog","fish"]},{"type":"zh2en","word":"母鸡","speak":"hen","options":["hen","horse","bear","bird"]}]},{"id":"numbers","name":"Numbers","zh":"数字阶","quests":[{"type":"look","dots":2,"word":"two","zh":"二","options":["two","three","five","ten"]},{"type":"listen","word":"four","zh":"四","options":["four","five","nine","one"]},{"type":"look","dots":5,"word":"five","zh":"五","options":["five","four","six","two"]},{"type":"listen","word":"six","zh":"六","options":["six","seven","eight","three"]}]},{"id":"food","name":"Food","zh":"食物铺","quests":[{"type":"listen","word":"banana","zh":"香蕉","options":["banana","apple","bread","egg"]},{"type":"zh2en","word":"苹果","speak":"apple","options":["apple","orange","pear","milk"]},{"type":"listen","word":"bread","zh":"面包","options":["bread","rice","cake","fish"]},{"type":"zh2en","word":"鸡蛋","speak":"egg","options":["egg","apple","meat","soup"]}]},{"id":"body","name":"Body","zh":"身体课","quests":[{"type":"listen","word":"eye","zh":"眼睛","options":["eye","ear","hand","foot"]},{"type":"zh2en","word":"耳朵","speak":"ear","options":["ear","eye","nose","mouth"]},{"type":"listen","word":"hand","zh":"手","options":["hand","head","foot","face"]},{"type":"zh2en","word":"脚","speak":"foot","options":["foot","hand","leg","arm"]}]}];
+
+window.PEQ_LEVELS_READY = (async () => {
+  let data = null, src = '内置';
+  try { data = JSON.parse(localStorage.getItem('peq_levels') || 'null'); if (data) src = '本机编辑版'; } catch {}
+  if (!data) {
+    try { const r = await fetch('./levels.json', { cache: 'no-store' }); if (r.ok) { data = await r.json(); src = 'levels.json'; } } catch {}
+  }
+  if (!Array.isArray(data) || !data.some((L) => L && Array.isArray(L.quests) && L.quests.length)) { data = PEQ_DEFAULT_LEVELS; src = '内置兜底'; }
+  window.PEQ_LEVELS = data.slice(0, 8);           // 场景圆毯/字母牌上限 8 关
+  window.PEQ_LEVELS_SRC = src;
+  return data;
+})();
+
+// ---- 加载体验：阶段文案 + 世界就绪解锁 ----
+(() => {
+  const CAPTURE = /[?&]capture/.test(location.search);
+  const intro = document.getElementById('intro');
+  const status = document.getElementById('intro-status');
+  const bind = document.getElementById('bind');
+  const btn = document.getElementById('intro-start');
+  const list = document.getElementById('intro-list');
+  if (CAPTURE) intro.classList.add('hide');       // 质检截图不叠开场卡
+
+  const stages = ['正在铺开纸页 …', '正在裁剪纸片 …', '正在折出立体 …', '正在装订书页 …', '马上就好 …'];
+  let i = 0;
+  const timer = setInterval(() => { status.textContent = stages[Math.min(++i, stages.length - 1)]; }, 2600);
+
+  window.PEQ_LEVELS_READY.then((data) => {
+    const total = data.reduce((n, L) => n + (L.quests?.length || 0), 0);
+    const names = data.slice(0, 8).map((L, j) => `${'①②③④⑤⑥⑦⑧'[j]} ${L.zh || L.name}`).join(' · ');
+    list.innerHTML = `<li>推开立体书，走进英语村庄</li>
+      <li>走上发光圆毯<b>自动开始答题</b> —— ${names}</li>
+      <li>共 <b>${data.length}</b> 关，集齐 <b>${total}</b> 颗星星全村庆祝！</li>`;
+  });
+
+  const ready = () => {
+    clearInterval(timer);
+    bind.style.display = 'none';
+    status.textContent = window.PEQ_LEVELS_SRC === '本机编辑版' ? '📖 已装订完成（本机编辑版关卡）' : '📖 装订完成！';
+    btn.disabled = false;
+    btn.textContent = '翻开这本书 ▸';
+  };
+  document.addEventListener('peqready', ready);
+  if (window.PEQ_WORLD_READY) ready();
+  // 兜底：世界 40 秒仍未就绪也放行（避免卡死在等待）
+  setTimeout(() => { if (btn.disabled) { clearInterval(timer); status.textContent = '📖 翻开看看吧'; btn.disabled = false; btn.textContent = '翻开这本书 ▸'; } }, 40000);
+})();
+
 // WebGL 上下文丢失（iPad 显存压力下 canvas 变白/空白）→ 提示一键重载
 addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
