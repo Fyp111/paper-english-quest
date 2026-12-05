@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>纸境英语 · Paper English Quest</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #c9b27e; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .hint { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); font: italic 14px/1.3 Georgia, 'Times New Roman', serif;
+          color: #fff6e4; opacity: .85; letter-spacing: .03em; pointer-events: none; text-shadow: 0 1px 3px #5a3a20; }
+
+  /* ---- 纸艺 HUD：撕边纸卡 + 蜡笔色按钮 ---- */
+  #hud { position: fixed; inset: 0; pointer-events: none; font-family: Georgia, 'Songti SC', serif; color: #2a1a10; }
+  .paper-card { background: #f8efdc; border-radius: 6px 14px 8px 16px / 14px 7px 16px 9px;
+    box-shadow: 0 3px 0 rgba(90,58,32,.28), 0 10px 24px rgba(40,20,8,.35), inset 0 0 0 2px rgba(120,84,44,.14);
+    position: relative; }
+  .paper-card::before { content: ''; position: absolute; inset: 5px; border: 1.5px dashed rgba(120,84,44,.25);
+    border-radius: 4px 11px 6px 13px / 11px 5px 13px 7px; pointer-events: none; }
+
+  #topbar { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center;
+    padding: 8px 18px; font-size: 16px; letter-spacing: .05em; }
+  #stars { font-size: 18px; }
+  #level-name { opacity: .75; font-size: 13px; }
+
+  #prompt { position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%); padding: 10px 22px; font-size: 17px;
+    opacity: 0; transition: opacity .25s; pointer-events: auto; cursor: pointer; }
+  #prompt.show { opacity: 1; }
+  #prompt b { color: #b0502a; }
+
+  #quiz { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(30,18,8,.35); pointer-events: auto; }
+  #quiz.show { display: flex; }
+  #quiz-card { width: min(480px, 92vw); padding: 26px 30px 30px; }
+  #quiz-title { font-size: 14px; opacity: .65; letter-spacing: .12em; margin-bottom: 8px; }
+  #quiz-word { font-size: 46px; text-align: center; margin: 6px 0 2px; font-weight: bold; }
+  #quiz-icon { display: block; margin: 4px auto 10px; border-radius: 8px 18px 10px 20px / 18px 9px 20px 11px; }
+  #quiz-zh { text-align: center; font-size: 15px; opacity: .6; margin-bottom: 16px; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .opt { pointer-events: auto; cursor: pointer; padding: 13px 6px; text-align: center; font-size: 20px; letter-spacing: .06em;
+    background: #f3e6c8; border: none; border-radius: 5px 12px 7px 13px / 12px 6px 13px 8px;
+    box-shadow: 0 3px 0 rgba(90,58,32,.3); transition: transform .12s, box-shadow .12s; font-family: inherit; color: inherit; }
+  .opt:hover { transform: translateY(-2px); box-shadow: 0 5px 0 rgba(90,58,32,.3); }
+  .opt:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(90,58,32,.3); }
+  .opt.right { background: #b8d8a8; }
+  .opt.wrong { background: #dfb0a0; opacity: .7; }
+  .opt.done { background: #e6d6ae; }
+
+  #feedback { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); font-size: 26px; padding: 12px 30px;
+    opacity: 0; transition: opacity .3s; }
+  #feedback.show { opacity: 1; }
+
+  #done { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(30,18,8,.45); pointer-events: auto; }
+  #done.show { display: flex; }
+  #done-card { width: min(420px, 90vw); padding: 34px 36px; text-align: center; }
+  #done-card h2 { margin: 0 0 10px; font-size: 26px; }
+  #done-card p { font-size: 15px; opacity: .7; margin: 0 0 18px; }
+  #again { font-size: 17px; padding: 10px 26px; }
+  .speak-btn { pointer-events: auto; cursor: pointer; border: none; background: #e8b84b; font-size: 17px; padding: 8px 18px;
+    border-radius: 5px 12px 7px 13px / 12px 6px 13px 8px; box-shadow: 0 3px 0 rgba(90,58,32,.3); font-family: inherit; }
+  .speak-btn:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(90,58,32,.3); }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "papercraft/": "./papercraft/" } }</script>
+</head>
+<body>
+<div class="hint" id="hint">方向键 / WASD 走动 · 走到发光的题卡前按 E 开始答题 · 拖动转视角</div>
+
+<div id="hud">
+  <div id="topbar" class="paper-card">
+    <span id="stars">☆ 0 / 12</span>
+    <span id="level-name">English Village</span>
+  </div>
+  <div id="prompt" class="paper-card"><b>E</b> · 进入 <span id="prompt-level"></span></div>
+  <div id="feedback" class="paper-card"></div>
+  <div id="quiz">
+    <div id="quiz-card" class="paper-card">
+      <div id="quiz-title">LEVEL 1 · COLORS</div>
+      <canvas id="quiz-icon" width="140" height="110"></canvas>
+      <div id="quiz-word"></div>
+      <div id="quiz-zh"></div>
+      <div class="opts" id="quiz-opts"></div>
+      <div style="text-align:center; margin-top:16px;">
+        <button class="speak-btn" id="quiz-speak">🔊 再听一遍</button>
+      </div>
+    </div>
+  </div>
+  <div id="done">
+    <div id="done-card" class="paper-card">
+      <h2>🎓 全部通关！</h2>
+      <p>12 颗星星全收齐了。整个村庄为你重新弹起！</p>
+      <button class="opt" id="again">再玩一次</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./scene.js"></script>
+</body>
+</html>
