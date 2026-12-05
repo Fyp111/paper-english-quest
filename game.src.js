@@ -23,6 +23,8 @@ const speak = (text, rate = 0.85) => {
   } catch { /* 无 TTS 环境时静默 */ }
 };
 
+const norm = (s) => String(s ?? '').trim().toLowerCase();
+
 const ENTER_R = 4.2;          // 进入答题半径
 const QUIZ_GAP = 1300;        // 答对到下一题的间隔（庆祝弹起时间）
 
@@ -84,7 +86,7 @@ export function initGame(H, questHandles) {
     hud.quizWord.textContent = q.type === 'listen' ? '🔊 ? ? ?' : '';
     hud.quizZh.textContent = q.type === 'zh2en' ? `「${q.word}」的英文是？` : q.zh;
     drawIcon(q);
-    const opts = [...q.options].sort(() => Math.random() - 0.5);
+    const opts = [...(q.options || [])].map((s) => String(s).trim()).filter(Boolean).sort(() => Math.random() - 0.5);
     hud.quizOpts.innerHTML = '';
     opts.forEach((w) => {
       const b = document.createElement('button');
@@ -113,7 +115,7 @@ export function initGame(H, questHandles) {
   const answer = (btn, word, q) => {
     if (state.busy) return;
     const level = state.level, handle = questHandles[level]?.handle;
-    if (word === (q.speak || q.word)) {
+    if (word === (q.speak || q.word) || norm(word) === norm(q.speak || q.word)) {
       state.busy = true;
       btn.classList.add('right');
       hud.quizWord.textContent = (q.speak || q.word).toUpperCase();
