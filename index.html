@@ -241,12 +241,22 @@ window.PEQ_LEVELS_READY = (async () => {
   setTimeout(() => { if (btn.disabled) { clearInterval(timer); status.textContent = '📖 翻开看看吧'; btn.disabled = false; btn.textContent = '翻开这本书 ▸'; } }, 12000);
 
   // 调试可见性：任何脚本错误都在底部显示一行，便于远程反馈
-  addEventListener('error', (e) => {
+  let errCount = 0, lastStack = '';
+  const showErr = (msg, stack) => {
+    errCount++;
+    if (stack) {
+      // 取堆栈最后两帧有意义的定位（跳过库内部帧）
+      const frames = String(stack).split('\n').filter(l => /at /.test(l))
+        .filter(l => !/\/lib\/|paperkit|paper-motion|paper-sound|paper-life|three\.module|harness\.js|<anonymous>/.test(l));
+      lastStack = (frames[frames.length - 1] || String(stack).split('\n')[1] || '').trim().slice(0, 120);
+    }
     const el = document.getElementById('peq-err') || document.body.appendChild(document.createElement('div'));
     el.id = 'peq-err';
     el.style.cssText = 'position:fixed;left:8px;bottom:44px;z-index:998;max-width:92vw;font:11px/1.4 monospace;color:#ffd7c0;background:rgba(60,20,10,.85);padding:4px 8px;border-radius:4px;white-space:pre-wrap;';
-    el.textContent = '⚠ ' + (e.message || e.type);
-  });
+    el.textContent = `⚠ ${msg} ×${errCount}` + (lastStack ? `\n  ${lastStack}` : '');
+  };
+  addEventListener('error', (e) => showErr(e.message || e.type, e.error && e.error.stack));
+  addEventListener('unhandledrejection', (e) => showErr('Promise: ' + (e.reason?.message || e.reason), e.reason?.stack));
 })();
 
 // WebGL 上下文丢失（iPad 显存压力下 canvas 变白/空白）→ 提示一键重载
