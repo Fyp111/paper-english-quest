@@ -230,8 +230,23 @@ window.PEQ_LEVELS_READY = (async () => {
   };
   document.addEventListener('peqready', ready);
   if (window.PEQ_WORLD_READY) ready();
-  // 兜底：世界 40 秒仍未就绪也放行（避免卡死在等待）
-  setTimeout(() => { if (btn.disabled) { clearInterval(timer); status.textContent = '📖 翻开看看吧'; btn.disabled = false; btn.textContent = '翻开这本书 ▸'; } }, 40000);
+
+  // 关闭卡片与 TTS 解锁直接绑在这里：不依赖游戏脚本是否成功（双保险）
+  btn.addEventListener('click', () => {
+    intro.classList.add('hide');
+    // iOS Safari 首次 TTS 需要用户手势解锁，点书页正好是一次手势
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {}
+  });
+  // 兜底：世界 12 秒仍未就绪也放行（避免卡死在等待；世界就绪后会自己出现）
+  setTimeout(() => { if (btn.disabled) { clearInterval(timer); status.textContent = '📖 翻开看看吧'; btn.disabled = false; btn.textContent = '翻开这本书 ▸'; } }, 12000);
+
+  // 调试可见性：任何脚本错误都在底部显示一行，便于远程反馈
+  addEventListener('error', (e) => {
+    const el = document.getElementById('peq-err') || document.body.appendChild(document.createElement('div'));
+    el.id = 'peq-err';
+    el.style.cssText = 'position:fixed;left:8px;bottom:44px;z-index:998;max-width:92vw;font:11px/1.4 monospace;color:#ffd7c0;background:rgba(60,20,10,.85);padding:4px 8px;border-radius:4px;white-space:pre-wrap;';
+    el.textContent = '⚠ ' + (e.message || e.type);
+  });
 })();
 
 // WebGL 上下文丢失（iPad 显存压力下 canvas 变白/空白）→ 提示一键重载
